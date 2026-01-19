@@ -2460,6 +2460,7 @@
         function toggleCalculationMode(mode) {
             document.getElementById('autoMode').classList.toggle('active', mode === 'auto');
             document.getElementById('manualMode').classList.toggle('active', mode === 'manual');
+
             document.getElementById('autoModeForm').style.display = mode === 'auto' ? 'block' : 'none';
             document.getElementById('manualModeForm').style.display = mode === 'manual' ? 'block' : 'none';
             
@@ -2467,47 +2468,55 @@
             saveData();
         }
 
-        function calculatePoints() {
-            const name = document.getElementById('userName').value;
-            const age = parseInt(document.getElementById('userAge').value);
-            const gender = document.getElementById('userGender').value;
-            const height = parseInt(document.getElementById('userHeight').value);
-            const weight = parseFloat(document.getElementById('currentWeight').value);
-            const targetWeight = parseFloat(document.getElementById('targetWeight').value);
-            const activityLevel = parseFloat(document.getElementById('activityLevel').value);
-            const weightLossGoal = parseFloat(document.getElementById('weightLossGoal').value);
+	function calculatePoints() {
+    	const name = document.getElementById('userName').value;
+   	 const age = parseInt(document.getElementById('userAge').value);
+   	 const gender = document.getElementById('userGender').value;
+   	 const height = parseInt(document.getElementById('userHeight').value);
+   	 const weight = parseFloat(document.getElementById('currentWeight').value);
+   	 const targetWeight = parseFloat(document.getElementById('targetWeight').value);
+   	 const activityLevel = parseFloat(document.getElementById('activityLevel').value);
+   	 const weightLossGoal = parseFloat(document.getElementById('weightLossGoal').value);
 
-            if (!age || !gender || !height || !weight || !targetWeight || !activityLevel || !weightLossGoal) {
-                document.getElementById('calculationResults').style.display = 'none';
-                return;
-            }
+   	 if (!age || !gender || !height || !weight || !targetWeight || !activityLevel || !weightLossGoal) {
+        document.getElementById('calculationResults').style.display = 'none';
+        return;
+    }
 
-            let bmrCurrent;
-            if (gender === 'male') {
-                bmrCurrent = (10 * weight) + (6.25 * height) - (5 * age) + 5;
-            } else {
-                bmrCurrent = (10 * weight) + (6.25 * height) - (5 * age) - 161;
-            }
+  	  // ✅ NOUVEAU CODE (corrigé)
+   	 // Calcul BMR actuel (poids actuel)
+   	 let bmrCurrent;
+   	 if (gender === 'male') {
+        bmrCurrent = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+    } else {
+        bmrCurrent = (10 * weight) + (6.25 * height) - (5 * age) - 161;
+    }
 
-            let bmrTarget;
-            if (gender === 'male') {
-                bmrTarget = (10 * targetWeight) + (6.25 * height) - (5 * age) + 5;
-            } else {
-                bmrTarget = (10 * targetWeight) + (6.25 * height) - (5 * age) - 161;
-            }
+    // Calcul BMR cible (poids objectif)
+    let bmrTarget;
+    if (gender === 'male') {
+        bmrTarget = (10 * targetWeight) + (6.25 * height) - (5 * age) + 5;
+    } else {
+        bmrTarget = (10 * targetWeight) + (6.25 * height) - (5 * age) - 161;
+    }
 
-            const tdeeCurrent = bmrCurrent * activityLevel;
-            const tdeeTarget = bmrTarget * activityLevel;
-            
-            const deficitPerWeek = weightLossGoal * 7700;
-            const deficitPerDay = deficitPerWeek / 7;
-            
-            const targetCalories = tdeeTarget;
-            const maxDeficit = tdeeCurrent * 0.25;
-            const actualDeficit = Math.min(deficitPerDay, maxDeficit);
-            const finalCalories = Math.max(targetCalories, tdeeCurrent - actualDeficit);
-            
-            const theoreticalPoints = Math.round(finalCalories / 80);
+    // TDEE actuel (avec niveau d'activité)
+    const tdeeCurrent = bmrCurrent * activityLevel;
+    const tdeeTarget = bmrTarget * activityLevel;
+    
+    // Déficit calorique pour atteindre l'objectif de perte
+    const deficitPerWeek = weightLossGoal * 7700; // 1kg = 7700 kcal
+    const deficitPerDay = deficitPerWeek / 7;
+    
+    // Limite de sécurité : max 25% de déficit du TDEE actuel
+    const maxDeficit = tdeeCurrent * 0.25;
+    const actualDeficit = Math.min(deficitPerDay, maxDeficit);
+    
+    // Calories cibles = TDEE actuel - déficit
+    const finalCalories = Math.max(1200, tdeeCurrent - actualDeficit);
+    
+    // Calcul des points (80 kcal = 1 point)
+    const theoreticalPoints = Math.round(finalCalories / 80);        
 
             let finalPoints;
             let genderRangeText = '';
