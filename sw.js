@@ -1,6 +1,6 @@
 // Service worker : permet l'usage hors-ligne.
 // Pense à changer CACHE_VERSION quand tu publies une nouvelle version.
-const CACHE_VERSION = 'antomani-v4';
+const CACHE_VERSION = 'antomani-v5';
 const ASSETS = [
   './', 'index.html', 'css/style.css',
   'js/foods.js', 'js/app.js', 'js/scan.js', 'js/sync.js',

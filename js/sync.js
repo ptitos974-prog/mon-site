@@ -9,21 +9,34 @@
    la précédente (pas de doublon).
    ========================================================================== */
 
+// Nettoie un nombre écrit à la française ("8 234", "8 234,0", "8.234") et garde la partie entière
+function cleanNumber(raw) {
+    if (raw == null) return 0;
+    let t = String(raw).replace(/[\s\u00a0\u202f]/g, '');
+    t = t.replace(/[.,]\d{1,2}$/, '');   // décimales finales
+    t = t.replace(/[.,]/g, '');          // séparateurs de milliers
+    const n = Number(t);
+    return Number.isFinite(n) ? n : 0;
+}
+
 function parseSyncPayload(text) {
     if (!text) return null;
-    let src = String(text).trim().replace(/^antomani:/i, '');
+    const src = String(text).trim();
     let steps = 0, kcal = 0;
-    try {
-        if (src.startsWith('{')) {
+    if (src.startsWith('{')) {
+        try {
             const o = JSON.parse(src);
-            steps = toNum(o.steps);
-            kcal = toNum(o.kcal ?? o.calories);
-        } else {
-            const p = new URLSearchParams(src.replace(/[;\n,]+/g, '&').replace(/^\?/, ''));
-            steps = toNum(p.get('steps'));
-            kcal = toNum(p.get('kcal') ?? p.get('calories'));
-        }
-    } catch { return null; }
+            steps = cleanNumber(o.steps);
+            kcal = cleanNumber(o.kcal ?? o.calories);
+        } catch { return null; }
+    } else {
+        const find = key => {
+            const m = src.match(new RegExp('(?:' + key + ')\\s*[=:]\\s*([0-9][0-9\\s\\u00a0\\u202f.,]*)', 'i'));
+            return m ? cleanNumber(m[1]) : 0;
+        };
+        steps = find('steps|pas');
+        kcal = find('kcal|calories');
+    }
     steps = Math.round(steps); kcal = Math.round(kcal);
     // Garde-fous : valeurs plausibles pour une journée
     if (steps < 0 || steps > 200000 || kcal < 0 || kcal > 20000) return null;
@@ -88,7 +101,7 @@ async function pasteSyncFromClipboard() {
 function handleUrlSync() {
     const params = new URLSearchParams(location.search);
     if (!params.has('steps') && !params.has('kcal') && !params.has('calories')) return;
-    const payload = parseSyncPayload(params.toString());
+    const payload = parseSyncPayload(`steps=${params.get('steps') || ''} kcal=${params.get('kcal') || params.get('calories') || ''}`);
     history.replaceState(null, '', location.pathname);   // nettoie l'URL pour ne pas réimporter au rechargement
     if (payload) {
         checkNewDay();
